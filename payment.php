@@ -61,12 +61,28 @@ foreach($cart as $pid => $qty){
     ];
 }
 
-/* ===== HANDLE PAYMENT ===== */
+/* HANDLE PAYMENT */
 if(isset($_POST['pay_now'])){
-    $method = strtoupper($_POST['method']);
-    if(!$method) die("Select payment method");
 
+    if(empty($_POST['method'])){
+        die("Please select payment method");
+    }
+
+    $method = strtoupper($_POST['method']);
     $status = ($method=="COD") ? "PENDING" : "PAID";
+
+    // Validation
+    if($method=="CARD"){
+        if(empty($_POST['card_number']) || empty($_POST['card_name']) || empty($_POST['card_exp']) || empty($_POST['card_cvv'])){
+            die("Please fill all card details");
+        }
+    }
+
+    if($method=="UPI"){
+        if(empty($_POST['upi_id'])){
+            die("Please enter UPI ID");
+        }
+    }
 
     $stmt = $conn->prepare("INSERT INTO orders(user_id,total,payment_method,payment_status)
     VALUES(?,?,?,?)");
@@ -83,7 +99,6 @@ if(isset($_POST['pay_now'])){
     }
 
     $_SESSION['cart'] = [];
-
     header("Location: payment-success.php?id=".$order_id);
     exit;
 }
@@ -115,100 +130,30 @@ flex-wrap:wrap;
 position:relative;
 }
 
-.nav-left{
-display:flex;
-align-items:center;
-gap:15px;
-}
+.nav-left{display:flex;align-items:center;gap:15px;}
+.logo{font-size:22px;font-weight:bold;color:#e91e63;}
+.menu-btn{font-size:22px;cursor:pointer;display:none;}
 
-.logo{
-font-size:22px;
-font-weight:bold;
-color:#e91e63;
-}
+.nav-links{list-style:none;display:flex;gap:25px;flex-wrap:wrap;}
+.nav-links a:hover{color:#e91e63;}
 
-.menu-btn{
-font-size:22px;
-cursor:pointer;
-display:none;
-}
+.search-form{display:flex;border:1px solid #ddd;border-radius:25px;overflow:hidden;margin-right:10px;}
+.search-form input{border:0;padding:6px 12px;width:180px;outline:none;}
+.search-form button{border:0;background:#e91e63;color:#fff;padding:6px 12px;cursor:pointer;}
 
-.nav-links{
-list-style:none;
-display:flex;
-gap:25px;
-flex-wrap:wrap;
-}
-
-.nav-links a:hover{
-color:#e91e63;
-}
-
-.search-form{
-display:flex;
-border:1px solid #ddd;
-border-radius:25px;
-overflow:hidden;
-margin-right:10px;
-}
-
-.search-form input{
-border:0;
-padding:6px 12px;
-width:180px;
-outline:none;
-}
-
-.search-form button{
-border:0;
-background:#e91e63;
-color:#fff;
-padding:6px 12px;
-cursor:pointer;
-}
-
-.nav-icons{
-display:flex;
-gap:15px;
-font-size:20px;
-align-items:center;
-flex-wrap:wrap;
-}
-
+.nav-icons{display:flex;gap:15px;font-size:20px;align-items:center;flex-wrap:wrap;}
 .heart-badge{position:relative}
+.badge{position:absolute;top:-8px;right:-10px;background:#e91e63;color:#fff;font-size:11px;padding:2px 6px;border-radius:50%;}
 
-.badge{
-position:absolute;
-top:-8px;
-right:-10px;
-background:#e91e63;
-color:#fff;
-font-size:11px;
-padding:2px 6px;
-border-radius:50%;
-}
-
-/* MOBILE */
 @media(max-width:900px){
 .menu-btn{display:block;}
-
 .nav-links{
-position:absolute;
-top:100%;
-left:0;
-width:100%;
-background:#fff;
-flex-direction:column;
-padding:20px;
-display:none;
-border-top:1px solid #eee;
+position:absolute;top:100%;left:0;width:100%;
+background:#fff;flex-direction:column;padding:20px;
+display:none;border-top:1px solid #eee;}
+.nav-links.active{display:flex;}
 }
 
-.nav-links.active{
-display:flex;
-}
-}
-/* PAGE */
 body{background:#f8f8f8}
 .container{max-width:1100px;margin:50px auto;padding:0 20px}
 .header{background:linear-gradient(135deg,#e91e63,#ad1457);color:#fff;padding:25px;border-radius:12px;text-align:center}
@@ -223,57 +168,54 @@ button{width:100%;padding:14px;background:#e91e63;color:#fff;border:none;border-
 .total{font-size:20px;font-weight:bold;color:#e91e63}
 
 /* FOOTER */
-.footer{
-background:#111;color:#fff;
-padding:40px 20px;margin-top:40px;
-}
-.footer-container{
-display:grid;
-grid-template-columns:repeat(4,1fr);
-gap:30px;
-max-width:1100px;
-margin:auto;
-}
-.footer-box h3{
-color:#e91e63;margin-bottom:10px;font-size:18px;
-}
-.footer-box a{
-display:block;color:#ccc;margin-bottom:6px;
-transition:.3s;
-}
+.footer{background:#111;color:#fff;padding:40px 20px;margin-top:40px;}
+.footer-container{display:grid;grid-template-columns:repeat(4,1fr);gap:30px;max-width:1100px;margin:auto;}
+.footer-box h3{color:#e91e63;margin-bottom:10px;font-size:18px;}
+.footer-box a{display:block;color:#ccc;margin-bottom:6px;transition:.3s;}
 .footer-box a:hover{color:#e91e63}
-.footer-contact p{
-color:#ccc;font-size:14px;margin-bottom:6px;
-}
-.footer-copy{
-text-align:center;margin-top:20px;color:#aaa;
-border-top:1px solid #333;padding-top:10px;
-font-size:14px;
-}
+.footer-contact p{color:#ccc;font-size:14px;margin-bottom:6px;}
+.footer-copy{text-align:center;margin-top:20px;color:#aaa;border-top:1px solid #333;padding-top:10px;font-size:14px;}
 </style>
 
 <script>
 function selectMethod(m){
+
 document.getElementById("method").value=m.toUpperCase();
+
 document.querySelectorAll(".method").forEach(el=>el.classList.remove("active"));
 document.getElementById(m).classList.add("active");
+
 document.getElementById("cardBox").style.display=m=="card"?"block":"none";
 document.getElementById("upiBox").style.display=m=="upi"?"block":"none";
 document.getElementById("codBox").style.display=m=="cod"?"block":"none";
+
+// remove required
+document.querySelectorAll("#cardBox input").forEach(i=>i.removeAttribute("required"));
+document.querySelector("#upiBox input")?.removeAttribute("required");
+
+// add required dynamically
+if(m=="card"){
+document.querySelectorAll("#cardBox input").forEach(i=>i.setAttribute("required","true"));
 }
+if(m=="upi"){
+document.querySelector("#upiBox input").setAttribute("required","true");
+}
+}
+
 window.onload=function(){selectMethod("card")}
+
+function toggleMenu(){
+document.getElementById("navLinks").classList.toggle("active");
+}
 </script>
 </head>
 
 <body>
-
-<!-- NAVBAR -->
-<!-- NAVBAR -->
+    <!-- NAVBAR -->
 <nav class="navbar">
-
 <div class="nav-left">
 <div class="menu-btn" onclick="toggleMenu()">
-<i class="fa-solid fa-bars" id="menuIcon"></i>
+<i class="fa-solid fa-bars"></i>
 </div>
 <a href="home.php" class="logo">Pink Beauty Store</a>
 </div>
@@ -287,7 +229,6 @@ window.onload=function(){selectMethod("card")}
 </ul>
 
 <div class="nav-icons">
-
 <form action="search.php" method="get" class="search-form">
 <input type="text" name="q" placeholder="Search..." required>
 <button type="submit"><i class="fa fa-search"></i></button>
@@ -310,22 +251,9 @@ window.onload=function(){selectMethod("card")}
 <i class="fa fa-shopping-cart"></i>
 <?php if($cartCount>0){ ?><span class="badge"><?= $cartCount ?></span><?php } ?>
 </a>
-
 </div>
 </nav>
 
-<script>
-function toggleMenu(){
-document.getElementById("navLinks").classList.toggle("active");
-document.getElementById("menuIcon").classList.toggle("fa-bars");
-document.getElementById("menuIcon").classList.toggle("fa-xmark");
-}
-</script>
-
-
-<!-- PAGE CONTENT SAME AS YOUR CODE -->
-
-<!-- (Rest of your payment page remains exactly same — no changes) -->
 
 <!-- PAGE CONTENT -->
 <div class="container">
@@ -337,6 +265,7 @@ document.getElementById("menuIcon").classList.toggle("fa-xmark");
 
 <div class="grid">
 
+<!-- LEFT -->
 <div class="card">
 <h3>Payment Options</h3>
 
@@ -348,14 +277,14 @@ document.getElementById("menuIcon").classList.toggle("fa-xmark");
 <input type="hidden" name="method" id="method">
 
 <div id="cardBox">
-<input type="text" placeholder="Card Number">
-<input type="text" placeholder="Card Holder Name">
-<input type="text" placeholder="MM/YY">
-<input type="text" placeholder="CVV">
+<input type="text" name="card_number" placeholder="Card Number">
+<input type="text" name="card_name" placeholder="Card Holder Name">
+<input type="text" name="card_exp" placeholder="MM/YY">
+<input type="text" name="card_cvv" placeholder="CVV">
 </div>
 
 <div id="upiBox" style="display:none;">
-<input type="text" placeholder="Enter UPI ID">
+<input type="text" name="upi_id" placeholder="Enter UPI ID (example: amisha@okaxis)">
 </div>
 
 <div id="codBox" style="display:none;background:#fde4ef;padding:10px;border-radius:8px;margin-bottom:10px;">
@@ -366,9 +295,10 @@ Pay cash when order arrives.
 Pay ₹<?= number_format($total,2) ?>
 </button>
 </form>
-
 </div>
 
+
+<!-- RIGHT -->
 <div class="card">
 <h3>Order Summary</h3>
 
@@ -386,6 +316,7 @@ Pay ₹<?= number_format($total,2) ?>
 
 </div>
 </div>
+
 
 <!-- FOOTER -->
 <footer class="footer">
